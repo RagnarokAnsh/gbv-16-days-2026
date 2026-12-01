@@ -386,8 +386,12 @@ svg.i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-
 .cta-band__script { font-family: var(--script); font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.15; text-shadow: 0 3px 14px rgba(120, 40, 0, .35); }
 
 /* ---------- Footer ---------- */
-.footer { background: #fff; border-top: 1px solid var(--line); font-size: .85rem; color: var(--ink-2); }
-.footer__inner { display: flex; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; flex-wrap: wrap; }
+/* footer matches gbvconnect.org: centred copyright, "Supported by IPA" on the right */
+.footer { background: #fff; padding: 10px 0; font: 600 12.8px/1.5 "Roboto Condensed", "Arial Narrow", sans-serif; color: #989898; }
+.footer__inner { position: relative; display: flex; justify-content: center; align-items: center; min-height: 35px; }
+.footer__copy { margin: 0; text-align: center; }
+.footer__ipa { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; }
+.footer__ipa img { height: 35px; width: auto; display: block; }
 
 /* ---------- Modals ---------- */
 .modal { border: 0; padding: 0; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 30px 80px rgba(0,0,0,.35); max-height: calc(100dvh - 2rem); overflow: auto; }
@@ -634,7 +638,8 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
   .help .btn { width: 100%; }
   .cta-band__inner { flex-direction: column; justify-content: center; text-align: center; }
   .cta-band__art { width: 110%; left: -8%; bottom: -30%; opacity: .45; }
-  .footer__inner { justify-content: center; text-align: center; }
+  .footer__inner { flex-direction: column; gap: 6px; }
+  .footer__ipa { position: static; transform: none; }
 
   .modal { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
   .modal--form, .modal--quiz { height: auto; max-height: 100dvh; margin-top: auto; border-radius: 24px 24px 0 0; }
