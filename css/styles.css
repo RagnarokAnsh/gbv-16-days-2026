@@ -96,7 +96,7 @@ svg.i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-
 
 /* ---------- Hero ---------- */
 .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--hero-bg); min-height: clamp(420px, calc(100svh - var(--header-h) - clamp(84px, 8vw, 110px)), 640px); display: flex; align-items: center; padding-bottom: clamp(36px, 4vw, 60px); }
-.hero__art { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 1800 / 1004; z-index: -1; }
+.hero__art { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 1800 / 893; z-index: -1; }
 .hero__art img { width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
 .hero__art::before { content: ""; position: absolute; inset: 0 auto 0 -2px; width: 22%; background: linear-gradient(90deg, var(--hero-bg), rgba(254, 237, 215, 0)); }
 .hero__inner { position: relative; padding-block: clamp(1rem, 2.2vw, 1.75rem); }
@@ -118,13 +118,15 @@ svg.i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-
 .today-chip { display: inline-flex; align-items: center; gap: .6rem; margin-top: 0; padding: .5rem .95rem .5rem .75rem; border-radius: 999px; background: rgba(43, 26, 18, .88); color: #fff; font-size: .88rem; font-weight: 600; text-decoration: none; box-shadow: var(--shadow-sm); transition: transform .2s; }
 .today-chip:hover { transform: translateY(-2px); }
 .today-chip__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--o2); box-shadow: 0 0 0 0 rgba(255, 138, 61, .7); animation: ping 1.8s infinite; flex: none; }
-.hero__date { position: absolute; top: clamp(18px, 3vw, 36px); right: clamp(16px, 3.5vw, 56px); width: 300px; height: 92px; display: grid; place-items: center; transform: rotate(-3deg); z-index: 2; }
+.hero__date .d-short { display: none; }
+.hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.hero__date { position: relative; width: 236px; height: 66px; display: grid; place-items: center; transform: rotate(-2deg); flex: none; }
 .hero__date-brush { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(150, 50, 0, .3)); }
 .hero__date-brush path { fill: var(--orange); }
 .hero__date-brush .dry { fill: none; stroke: var(--o3); stroke-width: 3; stroke-linecap: round; opacity: .7; }
-.hero__date-txt { position: relative; display: flex; align-items: center; gap: .7rem; color: #fff; font-weight: 700; font-size: 1.02rem; line-height: 1.2; }
-.hero__date-txt .i { width: 2rem; height: 2rem; stroke-width: 1.8; }
-.hero__badge { position: absolute; right: clamp(16px, 4vw, 70px); bottom: clamp(48px, 5.5vw, 90px); width: clamp(92px, 8.5vw, 128px); aspect-ratio: 1; z-index: 2; }
+.hero__date-txt { position: relative; display: flex; align-items: center; gap: .55rem; color: #fff; font-weight: 700; font-size: .84rem; line-height: 1.2; }
+.hero__date-txt .i { width: 1.5rem; height: 1.5rem; stroke-width: 1.8; }
+.hero__badge { position: absolute; right: -1.5rem; top: 4.6rem; width: clamp(84px, 7.5vw, 112px); aspect-ratio: 1; z-index: 2; }
 .hero__badge-ring { width: 100%; height: 100%; animation: spin 26s linear infinite; filter: drop-shadow(0 12px 20px rgba(60, 20, 0, .35)); }
 .hero__badge-bg { fill: var(--ink); }
 .hero__badge-in { fill: none; stroke: rgba(255, 178, 122, .35); stroke-width: 1.5; stroke-dasharray: 3 5; }
@@ -470,8 +472,13 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
 .quiz__result > p { color: var(--ink-2); margin-top: .4rem; }
 .quiz__actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1.4rem; }
 .review { text-align: left; margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-.review summary { cursor: pointer; font-weight: 700; color: var(--obtn); min-height: 44px; display: flex; align-items: center; }
-.review ol { padding-left: 1.2rem; display: grid; gap: .9rem; font-size: .9rem; }
+.review h4 { font-size: 1.05rem; font-weight: 800; margin-bottom: .8rem; }
+.review li { padding: .8rem .9rem .8rem 1rem; border-radius: 12px; background: var(--peach-2); border-left: 4px solid var(--ok); }
+.review li.is-no { border-left-color: var(--bad); }
+.review li p + p { margin-top: .3rem; }
+.review__q { font-weight: 600; color: var(--ink); }
+.review__why { color: var(--ink-2); }
+.review ol { padding-left: 1.2rem; display: grid; gap: .7rem; font-size: .9rem; }
 .review .ok { color: var(--ok); font-weight: 600; }
 .review .no { color: var(--bad); font-weight: 600; }
 
@@ -496,7 +503,16 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
    ========================================================================== */
 @media (max-width: 1100px) {
   .site-nav a { padding-inline: .55rem; font-size: .86rem; }
-  .hero__copy { max-width: 470px; }
+  /* hero: image on top at full width so nothing covers or crops it */
+  .hero { display: block; min-height: 0; padding-bottom: clamp(40px, 7vw, 64px); }
+  .hero__art { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 1800 / 893; transform: none; }
+  .hero__art img { object-position: center; }
+  .hero__art::before { display: none; }
+  .hero__art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 14%; background: linear-gradient(0deg, var(--hero-bg), rgba(254, 237, 215, 0)); }
+  .hero__inner { margin-top: .25rem; padding-top: 0; }
+  .hero__copy { max-width: 600px; }
+  .hero__copy::before { display: none; }
+  .hero__badge { top: 3.4rem; right: 0; width: 78px; }
   .day__dot { width: 46px; height: 46px; font-size: 1.05rem; }
   .journey__track::before, .journey__track::after { top: calc(1.6rem + 20px); }
   .day.has-obs .day__dot::after { transform: translate(15px, -15px); }
@@ -511,16 +527,6 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
   .site-nav::-webkit-scrollbar { display: none; }
   .site-header__back { margin-left: auto; }
 
-  .hero { display: block; min-height: 0; padding-bottom: clamp(40px, 7vw, 64px); }
-  .hero__art { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 34svh; transform: none; }
-  .hero__art img { object-position: 82% 40%; }
-  .hero__art::before { display: none; }
-  .hero__art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(0deg, var(--hero-bg), rgba(254, 237, 215, 0)); }
-  .hero__inner { margin-top: -2.5rem; padding-top: 0; }
-  .hero__copy { max-width: 600px; }
-  .hero__copy::before { display: none; }
-  .hero__date { transform: rotate(-3deg) scale(.82); transform-origin: top right; }
-  .hero__badge { top: 14px; left: 14px; right: auto; bottom: auto; width: 84px; transform: none; }
 
   .impact__inner { grid-template-columns: 1fr; text-align: center; }
   .impact__globe svg { width: min(70%, 300px); }
@@ -546,14 +552,21 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
 @media (max-width: 760px) {
   body { font-size: 15.5px; }
   .brand__txt small { display: none; }
-  .hero { padding-bottom: 40px; }
-  .hero__title { font-size: clamp(2.2rem, 10.5vw, 2.9rem); margin-top: .6rem; }
+  .hero { padding-bottom: 26px; }
+  .hero__meta { gap: .4rem .75rem; }
+  .hero__date { width: 196px; height: 42px; }
+  .hero__date-txt { font-size: .8rem; gap: .4rem; }
+  .hero__date-txt .i { width: 1.15rem; height: 1.15rem; }
+  .hero__date .d-long { display: none; }
+  .hero__date .d-short { display: inline; }
+  .hero__badge { top: 3rem; width: 66px; }
+  .hero__title { font-size: clamp(2.1rem, 9.6vw, 2.8rem); margin-top: .45rem; }
   .hero__sub { font-size: 1.05rem; }
   .hero__unite { margin-top: .6rem; }
   .unite-mark { font-size: 2.1rem; }
   .hero__theme { margin-top: .5rem; font-size: .95rem; }
-  .hero__ctas { margin-top: .9rem; gap: .5rem; }
-  .hero__ctas .btn { flex: 1 1 0; min-height: 46px; padding-inline: .75rem; font-size: .9rem; }
+  .hero__ctas { margin-top: .75rem; gap: .45rem; }
+  .hero__ctas .btn { flex: 1 1 0; min-height: 44px; padding-inline: .75rem; font-size: .9rem; }
   .hero__ctas .btn--primary .i { display: none; }
   .hero__unite-txt { font-size: .98rem; }
   .today-chip { font-size: .82rem; }

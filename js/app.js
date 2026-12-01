@@ -453,7 +453,7 @@
     if (getUser()) return proceed();
     $("#reg-submit-txt").textContent = pending.kind === "quiz" ? "Start the quiz" : "Continue to the frame";
     $("#reg-lead").textContent = pending.kind === "quiz"
-      ? "Tell us a little about you before you start. We'll put your name on your certificate of participation. You only need to do this once."
+      ? "Tell us a little about you before you start. Your answers help us measure what people know. You only need to do this once."
       : "Tell us a little about you so we can count everyone standing with the campaign. You only need to do this once.";
     regForm.reset();
     $$(".is-invalid", regForm).forEach(el => el.classList.remove("is-invalid"));
@@ -713,7 +713,7 @@
     const a = act.dataset.act;
     if (a === "next") { Q.i++; Q.i < QUIZZES[Q.key].questions.length ? renderQuestion() : renderResult(); }
     if (a === "retake") openQuiz(Q.key);
-    if (a === "pdf") downloadCertificate(act);
+    if (a === "pdf") downloadSummary(act);
     if (a === "share") shareScore();
   });
 
@@ -757,22 +757,23 @@
         <p>${msg}</p>
         <div class="thanks-card">
           <strong>Thank you${first ? ", " + esc(first) : ""}, for your participation!</strong>
-          <span>Download your certificate of participation as a PDF. ${CFG.EMAIL_RESULTS ? `We've also emailed a copy to <b>${esc(u.email || "")}</b>.` : ""}</span>
+          <span>Every person who learns to recognise violence helps end it. Go through the answers below${CFG.EMAIL_RESULTS ? `, and check your inbox: we've emailed them to <b>${esc(u.email || "")}</b>` : ""}.</span>
         </div>
         <div class="quiz__actions">
-          <button class="btn btn--primary" data-act="pdf">${icon("i-download")} Download PDF certificate</button>
+          <button class="btn btn--primary" data-act="pdf">${icon("i-download")} Download quiz summary (PDF)</button>
           <button class="btn btn--ghost" data-act="retake">Retake</button>
           ${navigator.share || navigator.clipboard ? '<button class="btn btn--ghost" data-act="share">Share score</button>' : ""}
         </div>
-        <details class="review">
-          <summary>Review answers</summary>
+        <section class="review" aria-labelledby="review-h">
+          <h4 id="review-h">Questions and answers</h4>
           <ol>${quiz.questions.map((q, i) => {
-            const ok = Q.answers[i] === q.answer;
-            return `<li><p>${esc(q.q)}</p>
-              <p class="${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} Correct answer: ${letterOf(i, q.answer)}) ${esc(q.options[q.answer])}</p>
-              <p>${esc(q.why)}</p></li>`;
+            const a = Q.answers[i], ok = a === q.answer;
+            return `<li class="${ok ? "is-ok" : "is-no"}"><p class="review__q">${esc(q.q)}</p>
+              <p class="${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} Your answer: ${letterOf(i, a)}) ${esc(q.options[a])}</p>
+              ${ok ? "" : `<p class="ok">Correct answer: ${letterOf(i, q.answer)}) ${esc(q.options[q.answer])}</p>`}
+              <p class="review__why">${esc(q.why)}</p></li>`;
           }).join("")}</ol>
-        </details>
+        </section>
       </div>`;
     $("#result-h").focus();
     const best = getBest();
@@ -784,19 +785,23 @@
     send({ type: "quiz", quiz: Q.key, score: s, total, answers: Q.answers.map(a => "ABCD"[a]).join(""), email: u.email || "", name: u.name || "", gender: u.gender || "" });
   }
 
-  async function downloadCertificate(btn) {
+  async function downloadSummary(btn) {
     const quiz = QUIZZES[Q.key];
     const u = getUser() || {};
     btn.disabled = true;
     try {
-      const blob = await GBVPdf.certificate({
+      const blob = await GBVPdf.quizSummary({
         name: u.name || "Participant", email: u.email || "", gender: u.gender || "",
         quizTitle: quiz.title, score: score(), total: quiz.questions.length,
-        date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+        date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+        items: quiz.questions.map((q, i) => ({
+          q: q.q, ok: Q.answers[i] === q.answer, why: q.why,
+          yours: q.options[Q.answers[i]] ?? "(no answer)", correct: q.options[q.answer]
+        }))
       });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `16days-certificate-${Q.key}.pdf`;
+      a.download = `16days-quiz-summary-${Q.key}.pdf`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       flashLabel(btn, "Downloaded");

@@ -1,31 +1,33 @@
 /* ==========================================================================
-   16 Days of Activism 2026: quiz participation certificate (PDF)
-   Draws an A4 certificate on a canvas, then wraps it in a minimal PDF.
-   No libraries; works offline.
+   16 Days of Activism 2026: quiz summary (PDF)
+   Thank-you note, participant details, score, and every question with the
+   participant's answer, the correct answer and why. Drawn on A4 canvases,
+   then wrapped in a minimal multi-page PDF. No libraries; works offline.
    ========================================================================== */
 (function () {
   "use strict";
 
   const W = 1240, H = 1754;                 // A4 at 150 dpi
   const PT_W = 595.28, PT_H = 841.89;       // A4 in PDF points
+  const M = 110;                            // page margin
   const FONT = "Poppins, 'Segoe UI', Arial, sans-serif";
-  const SCRIPT = "'Kaushan Script', cursive";
-  const C = { cream: "#FFF8F1", peach: "#FFE1C8", orange: "#F26A1B", o3: "#E0560C", o4: "#9A3412", ink: "#2B1A12", ink2: "#5B463A", line: "#F1D6C0" };
+  const C = { cream: "#FFF8F1", peach: "#FFF3EA", orange: "#F26A1B", o3: "#E0560C", o4: "#9A3412", ink: "#2B1A12", ink2: "#5B463A", line: "#F1D6C0", ok: "#1F7A4D", bad: "#B42318" };
 
-  function wrapLines(ctx, text, maxW) {
-    const words = String(text).split(/\s+/), lines = [];
-    let line = "";
-    for (const w of words) {
-      const t = line ? line + " " + w : w;
-      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
-    }
-    if (line) lines.push(line);
-    return lines;
+  function wrap(ctx, text, maxW) {
+    const out = [];
+    String(text).split("\n").forEach(par => {
+      let line = "";
+      par.split(/\s+/).forEach(w => {
+        const t = line ? line + " " + w : w;
+        if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+      });
+      out.push(line);
+    });
+    return out;
   }
-  function fitFont(ctx, text, weight, max, min, maxW, family = FONT) {
-    let s = max;
-    do { ctx.font = `${weight} ${s}px ${family}`; s -= 2; } while (ctx.measureText(text).width > maxW && s >= min);
-    return s + 2;
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
   function ribbon(ctx, x, y, s, color) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
@@ -37,120 +39,171 @@
     ctx.stroke(); ctx.restore();
   }
 
-  function drawCertificate(d) {
-    const cv = document.createElement("canvas");
-    cv.width = W; cv.height = H;
-    const ctx = cv.getContext("2d");
+  /* Simple page flow: draws blocks top to bottom and starts a new page when needed */
+  function Doc() {
+    const pages = [];
+    let ctx, y;
+    function newPage(first) {
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      ctx = cv.getContext("2d");
+      ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = C.orange; ctx.fillRect(0, 0, W, first ? 0 : 14);
+      pages.push(cv);
+      y = first ? 0 : M - 20;
+    }
+    function footer() {
+      pages.forEach((cv, i) => {
+        const c = cv.getContext("2d");
+        c.fillStyle = C.ink2; c.font = `500 20px ${FONT}`; c.textAlign = "left";
+        c.fillText("16 Days of Activism against Gender-Based Violence 2026 · #16Days #OrangeTheWorld #EndGBV", M, H - 56);
+        c.textAlign = "right"; c.fillText(`Page ${i + 1} of ${pages.length}`, W - M, H - 56);
+        c.textAlign = "left";
+      });
+    }
+    newPage(true);
+    return {
+      get ctx() { return ctx; },
+      get y() { return y; }, set y(v) { y = v; },
+      ensure(h) { if (y + h > H - 110) newPage(false); },
+      pages, footer
+    };
+  }
 
-    // page + frame
-    ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = C.orange; ctx.lineWidth = 18; ctx.strokeRect(36, 36, W - 72, H - 72);
-    ctx.strokeStyle = C.line; ctx.lineWidth = 3; ctx.strokeRect(66, 66, W - 132, H - 132);
+  function build(d) {
+    const doc = Doc();
+    let ctx = doc.ctx;
 
-    // header band
+    // ---- header band
     const g = ctx.createLinearGradient(0, 0, W, 0);
     g.addColorStop(0, C.o3); g.addColorStop(1, "#FF8A3D");
-    ctx.fillStyle = g; ctx.fillRect(66, 66, W - 132, 300);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 250);
     ctx.globalAlpha = .12; ctx.fillStyle = "#fff";
-    for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(1080 - i * 20, 120 + i * 6, 210 - i * 22, 0, Math.PI * 2); ctx.fill(); }
+    for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(1100 - i * 20, 90 + i * 6, 200 - i * 22, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
-    ribbon(ctx, 180, 214, 1.15, "#fff");
-    ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    ctx.font = `800 64px ${FONT}`; ctx.fillText("16 Days of Activism", 260, 196);
-    ctx.font = `600 30px ${FONT}`; ctx.fillText("against Gender-Based Violence · 25 Nov – 10 Dec 2026", 262, 246);
-    ctx.font = `500 24px ${FONT}`; ctx.globalAlpha = .92;
-    ctx.fillText("UNiTE to End Violence Against Women and Girls", 262, 296);
+    ribbon(ctx, M + 30, 132, 1, "#fff");
+    ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+    ctx.font = `800 56px ${FONT}`; ctx.fillText("16 Days of Activism", M + 100, 120);
+    ctx.font = `600 26px ${FONT}`; ctx.fillText("against Gender-Based Violence · 25 Nov – 10 Dec 2026", M + 102, 166);
+    ctx.font = `500 22px ${FONT}`; ctx.globalAlpha = .92;
+    ctx.fillText("UNiTE to End Violence Against Women and Girls", M + 102, 206);
     ctx.globalAlpha = 1;
+    doc.y = 330;
 
-    // title
+    // ---- thank you
+    ctx.fillStyle = C.o4; ctx.font = `700 24px ${FONT}`; ctx.fillText("QUIZ SUMMARY", M, doc.y);
+    doc.y += 62;
+    ctx.fillStyle = C.ink; ctx.font = `800 46px ${FONT}`;
+    ctx.fillText(`Thank you for your participation, ${d.name.split(" ")[0]}!`.slice(0, 60), M, doc.y);
+    doc.y += 50;
+    ctx.font = `400 27px ${FONT}`; ctx.fillStyle = C.ink2;
+    wrap(ctx, `You completed the ${d.quizTitle}. Below are the questions, your answers and the correct answers, so you can learn more and share what you know. Every person who learns to recognise violence helps end it.`, W - 2 * M)
+      .forEach(l => { ctx.fillText(l, M, doc.y); doc.y += 40; });
+    doc.y += 24;
+
+    // ---- details + score
+    const boxH = 230, scoreW = 300;
+    ctx.fillStyle = "#fff"; roundRect(ctx, M, doc.y, W - 2 * M, boxH, 22); ctx.fill();
+    ctx.strokeStyle = C.line; ctx.lineWidth = 2; roundRect(ctx, M, doc.y, W - 2 * M, boxH, 22); ctx.stroke();
+    [["Name", d.name], ["Email", d.email], ["Gender", d.gender], ["Date", d.date]].forEach(([k, v], i) => {
+      const ry = doc.y + 58 + i * 48;
+      ctx.fillStyle = C.ink2; ctx.font = `600 23px ${FONT}`; ctx.fillText(k, M + 34, ry);
+      ctx.fillStyle = C.ink; ctx.font = `500 24px ${FONT}`;
+      let t = String(v); while (ctx.measureText(t).width > W - 2 * M - scoreW - 220 && t.length > 4) t = t.slice(0, -2);
+      ctx.fillText(t === String(v) ? t : t + "…", M + 160, ry);
+    });
+    const sx = W - M - scoreW;
+    ctx.fillStyle = C.ink; roundRect(ctx, sx, doc.y + 24, scoreW - 24, boxH - 48, 18); ctx.fill();
     ctx.textAlign = "center";
-    ctx.fillStyle = C.o4; ctx.font = `700 28px ${FONT}`;
-    ctx.fillText("CERTIFICATE OF PARTICIPATION", W / 2, 470);
-    ctx.fillStyle = C.ink; ctx.font = `400 34px ${FONT}`;
-    ctx.fillText("This is to thank", W / 2, 540);
+    ctx.fillStyle = "#FFB27A"; ctx.font = `600 22px ${FONT}`; ctx.fillText("YOUR SCORE", sx + (scoreW - 24) / 2, doc.y + 76);
+    ctx.fillStyle = "#fff"; ctx.font = `800 58px ${FONT}`; ctx.fillText(`${d.score}/${d.total}`, sx + (scoreW - 24) / 2, doc.y + 146);
+    ctx.fillStyle = "#FFB27A"; ctx.font = `600 24px ${FONT}`; ctx.fillText(`${Math.round(d.score / d.total * 100)}%`, sx + (scoreW - 24) / 2, doc.y + 184);
+    ctx.textAlign = "left";
+    doc.y += boxH + 70;
 
-    // name
-    const nameSize = fitFont(ctx, d.name, 400, 104, 48, W - 260, SCRIPT);
-    ctx.font = `400 ${nameSize}px ${SCRIPT}`; ctx.fillStyle = C.o3;
-    ctx.fillText(d.name, W / 2, 660);
-    ctx.strokeStyle = C.orange; ctx.lineWidth = 4; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(W / 2 - 330, 700); ctx.quadraticCurveTo(W / 2, 684, W / 2 + 330, 698); ctx.stroke();
+    // ---- questions
+    ctx.fillStyle = C.o4; ctx.font = `700 24px ${FONT}`; ctx.fillText("QUESTIONS AND ANSWERS", M, doc.y);
+    doc.y += 30;
 
-    ctx.fillStyle = C.ink; ctx.font = `400 32px ${FONT}`;
-    wrapLines(ctx, `for taking part in the ${d.quizTitle} during the 16 Days of Activism against Gender-Based Violence 2026.`, W - 300)
-      .forEach((l, i) => ctx.fillText(l, W / 2, 780 + i * 46));
-
-    // score pill
-    const sy = 930;
-    ctx.fillStyle = C.ink; roundRect(ctx, W / 2 - 230, sy, 460, 120, 60); ctx.fill();
-    ctx.fillStyle = "#FFB27A"; ctx.font = `600 24px ${FONT}`; ctx.fillText("SCORE", W / 2, sy + 42);
-    ctx.fillStyle = "#fff"; ctx.font = `800 48px ${FONT}`;
-    ctx.fillText(`${d.score} / ${d.total}  ·  ${Math.round(d.score / d.total * 100)}%`, W / 2, sy + 96);
-
-    // details table
-    const rows = [["Name", d.name], ["Email", d.email], ["Gender", d.gender], ["Quiz", d.quizTitle], ["Date", d.date]];
-    const tx = 210, tw = W - 420, ty = 1120, rh = 62;
-    ctx.fillStyle = "#fff"; roundRect(ctx, tx, ty, tw, rows.length * rh + 20, 22); ctx.fill();
-    ctx.strokeStyle = C.line; ctx.lineWidth = 2; roundRect(ctx, tx, ty, tw, rows.length * rh + 20, 22); ctx.stroke();
-    rows.forEach(([k, v], i) => {
-      const y = ty + 10 + i * rh;
-      if (i) { ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx + 24, y); ctx.lineTo(tx + tw - 24, y); ctx.stroke(); }
-      ctx.textAlign = "left"; ctx.fillStyle = C.ink2; ctx.font = `600 24px ${FONT}`; ctx.fillText(k, tx + 34, y + 40);
-      ctx.fillStyle = C.ink; const s = fitFont(ctx, v, 500, 26, 16, tw - 230); ctx.font = `500 ${s}px ${FONT}`;
-      ctx.fillText(v, tx + 200, y + 40);
+    const TW = W - 2 * M - 60;
+    d.items.forEach((it, i) => {
+      // measure the block first so it is never split across pages
+      ctx.font = `600 25px ${FONT}`; const qL = wrap(ctx, it.q, TW);
+      ctx.font = `500 23px ${FONT}`;
+      const yL = wrap(ctx, "Your answer: " + it.yours, TW);
+      const cL = it.ok ? [] : wrap(ctx, "Correct answer: " + it.correct, TW);
+      ctx.font = `400 22px ${FONT}`; const wL = wrap(ctx, it.why, TW);
+      const h = 40 + qL.length * 36 + 12 + yL.length * 33 + cL.length * 33 + 14 + wL.length * 31 + 34;
+      doc.ensure(h + 20);
+      ctx = doc.ctx;
+      let y = doc.y + 20;
+      ctx.fillStyle = "#fff"; roundRect(ctx, M, y, W - 2 * M, h, 18); ctx.fill();
+      ctx.fillStyle = it.ok ? C.ok : C.bad; roundRect(ctx, M, y, 10, h, 5); ctx.fill();
+      let ty = y + 46;
+      ctx.fillStyle = C.ink; ctx.font = `600 25px ${FONT}`;
+      qL.forEach((l, k) => { ctx.fillText(k === 0 ? `${i + 1}. ${l}` : l, M + 34, ty); ty += 36; });
+      ty += 12;
+      ctx.font = `600 23px ${FONT}`; ctx.fillStyle = it.ok ? C.ok : C.bad;
+      yL.forEach((l, k) => { ctx.fillText((k === 0 ? (it.ok ? "✓ " : "✗ ") : "") + l, M + 34, ty); ty += 33; });
+      ctx.fillStyle = C.ok;
+      cL.forEach(l => { ctx.fillText(l, M + 34, ty); ty += 33; });
+      ty += 14;
+      ctx.fillStyle = C.ink2; ctx.font = `400 22px ${FONT}`;
+      wL.forEach(l => { ctx.fillText(l, M + 34, ty); ty += 31; });
+      doc.y = y + h;
     });
 
-    // thank-you message
-    ctx.textAlign = "center"; ctx.fillStyle = C.ink;
-    ctx.font = `700 32px ${FONT}`; ctx.fillText("Thank you for your participation!", W / 2, 1530);
-    ctx.font = `400 25px ${FONT}`; ctx.fillStyle = C.ink2;
-    wrapLines(ctx, "Every person who learns to recognise violence helps end it. Ensure justice, protect survivors, end impunity.", W - 360)
-      .forEach((l, i) => ctx.fillText(l, W / 2, 1576 + i * 36));
-    ctx.fillStyle = C.o3; ctx.font = `700 24px ${FONT}`;
-    ctx.fillText("#16Days   #OrangeTheWorld   #EndGBV", W / 2, 1668);
-    return cv;
+    // ---- closing
+    doc.ensure(170); ctx = doc.ctx;
+    doc.y += 80;
+    ctx.textAlign = "center"; ctx.fillStyle = C.ink; ctx.font = `700 30px ${FONT}`;
+    ctx.fillText("Thank you for standing with the 16 Days of Activism.", W / 2, doc.y);
+    ctx.fillStyle = C.o3; ctx.font = `600 24px ${FONT}`;
+    ctx.fillText("Ensure justice, protect survivors, end impunity.", W / 2, doc.y + 44);
+    ctx.textAlign = "left";
+
+    doc.footer();
+    return doc.pages;
   }
 
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-
-  /* Minimal single-page PDF that shows one full-page JPEG */
-  function jpegPdf(jpeg, wPx, hPx) {
+  /* Minimal PDF: one full-page JPEG per page */
+  function jpegPdf(images) {
     const enc = s => new TextEncoder().encode(s);
-    const content = `q ${PT_W} 0 0 ${PT_H} 0 0 cm /Im0 Do Q`;
-    const objs = [
-      enc("<< /Type /Catalog /Pages 2 0 R >>"),
-      enc("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-      enc(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PT_W} ${PT_H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`),
-      [enc(`<< /Type /XObject /Subtype /Image /Width ${wPx} /Height ${hPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`), jpeg, enc("\nendstream")],
-      enc(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`)
-    ];
-    const parts = [enc("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n")];
+    const n = images.length;
+    // objects: 1 catalog, 2 pages, then per page: page, image, content
+    const kids = images.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
+    const objs = [enc("<< /Type /Catalog /Pages 2 0 R >>"), enc(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`)];
+    images.forEach((img, i) => {
+      const p = 3 + i * 3, content = `q ${PT_W} 0 0 ${PT_H} 0 0 cm /Im0 Do Q`;
+      objs.push(enc(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PT_W} ${PT_H}] /Resources << /XObject << /Im0 ${p + 1} 0 R >> >> /Contents ${p + 2} 0 R >>`));
+      objs.push([enc(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`), img, enc("\nendstream")]);
+      objs.push(enc(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+    });
+    const parts = [enc("%PDF-1.4\n")];
     let pos = parts[0].length;
     const offsets = [];
     objs.forEach((o, i) => {
       offsets.push(pos);
-      const chunk = [enc(`${i + 1} 0 obj\n`)].concat(Array.isArray(o) ? o : [o], [enc("\nendobj\n")]);
-      chunk.forEach(c => { parts.push(c); pos += c.length; });
+      [enc(`${i + 1} 0 obj\n`)].concat(Array.isArray(o) ? o : [o], [enc("\nendobj\n")]).forEach(c => { parts.push(c); pos += c.length; });
     });
-    const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` +
+    parts.push(enc(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` +
       offsets.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") +
-      `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF`;
-    parts.push(enc(xref));
+      `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF`));
     return new Blob(parts, { type: "application/pdf" });
   }
 
-  async function certificate(d) {
+  async function quizSummary(d) {
     if (document.fonts && document.fonts.load) {
-      try { await Promise.all([document.fonts.load(`800 40px Poppins`), document.fonts.load(`400 40px 'Kaushan Script'`)]); } catch {}
+      try { await Promise.all([document.fonts.load(`800 40px Poppins`), document.fonts.load(`600 40px Poppins`), document.fonts.load(`400 40px Poppins`)]); } catch {}
     }
-    const cv = drawCertificate(d);
-    const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .9));
-    const jpeg = new Uint8Array(await blob.arrayBuffer());
-    return jpegPdf(jpeg, W, H);
+    const pages = build(d);
+    const jpegs = [];
+    for (const cv of pages) {
+      const b = await new Promise(r => cv.toBlob(r, "image/jpeg", .88));
+      jpegs.push(new Uint8Array(await b.arrayBuffer()));
+    }
+    return jpegPdf(jpegs);
   }
 
-  window.GBVPdf = { certificate, drawCertificate };
+  window.GBVPdf = { quizSummary, build };
 })();
