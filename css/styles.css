@@ -120,13 +120,15 @@ svg.i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-
 .today-chip__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--o2); box-shadow: 0 0 0 0 rgba(255, 138, 61, .7); animation: ping 1.8s infinite; flex: none; }
 .hero__date .d-short { display: none; }
 .hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.hero__date { position: relative; width: 236px; height: 66px; display: grid; place-items: center; transform: rotate(-2deg); flex: none; }
+/* marks share the image's box, so % positions follow the illustration at any size */
+.hero__marks { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 1800 / 893; z-index: 2; pointer-events: none; }
+.hero__date { position: absolute; top: 3%; right: 1.5%; width: 19%; aspect-ratio: 236 / 66; display: grid; place-items: center; transform: rotate(-2deg); }
 .hero__date-brush { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(150, 50, 0, .3)); }
 .hero__date-brush path { fill: var(--orange); }
 .hero__date-brush .dry { fill: none; stroke: var(--o3); stroke-width: 3; stroke-linecap: round; opacity: .7; }
-.hero__date-txt { position: relative; display: flex; align-items: center; gap: .55rem; color: #fff; font-weight: 700; font-size: .84rem; line-height: 1.2; }
-.hero__date-txt .i { width: 1.5rem; height: 1.5rem; stroke-width: 1.8; }
-.hero__badge { position: absolute; right: -1.5rem; top: 4.6rem; width: clamp(84px, 7.5vw, 112px); aspect-ratio: 1; z-index: 2; }
+.hero__date-txt { position: relative; display: flex; align-items: center; gap: .5rem; color: #fff; font-weight: 700; font-size: clamp(.72rem, .95vw, .98rem); line-height: 1.2; white-space: nowrap; }
+.hero__date-txt .i { width: 1.35em; height: 1.35em; stroke-width: 1.8; flex: none; }
+.hero__badge { position: absolute; top: 16%; right: 3.2%; width: 7.4%; aspect-ratio: 1; }
 .hero__badge-ring { width: 100%; height: 100%; animation: spin 26s linear infinite; filter: drop-shadow(0 12px 20px rgba(60, 20, 0, .35)); }
 .hero__badge-bg { fill: var(--ink); }
 .hero__badge-in { fill: none; stroke: rgba(255, 178, 122, .35); stroke-width: 1.5; stroke-dasharray: 3 5; }
@@ -512,7 +514,10 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
   .hero__inner { margin-top: .25rem; padding-top: 0; }
   .hero__copy { max-width: 600px; }
   .hero__copy::before { display: none; }
-  .hero__badge { top: 3.4rem; right: 0; width: 78px; }
+  .hero__marks { position: relative; inset: auto; aspect-ratio: auto; display: flex; justify-content: flex-end; align-items: center; gap: .75rem; width: min(1180px, 100% - 2.5rem); margin: .6rem auto 0; }
+  .hero__date { position: relative; inset: auto; width: 220px; }
+  .hero__date-txt { font-size: .82rem; }
+  .hero__badge { position: relative; inset: auto; width: 72px; flex: none; }
   .day__dot { width: 46px; height: 46px; font-size: 1.05rem; }
   .journey__track::before, .journey__track::after { top: calc(1.6rem + 20px); }
   .day.has-obs .day__dot::after { transform: translate(15px, -15px); }
@@ -554,12 +559,13 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
   .brand__txt small { display: none; }
   .hero { padding-bottom: 26px; }
   .hero__meta { gap: .4rem .75rem; }
-  .hero__date { width: 196px; height: 42px; }
+  .hero__marks { margin-top: .4rem; gap: .5rem; }
+  .hero__date { width: 186px; aspect-ratio: 186 / 42; }
   .hero__date-txt { font-size: .8rem; gap: .4rem; }
   .hero__date-txt .i { width: 1.15rem; height: 1.15rem; }
   .hero__date .d-long { display: none; }
   .hero__date .d-short { display: inline; }
-  .hero__badge { top: 3rem; width: 66px; }
+  .hero__badge { width: 56px; }
   .hero__title { font-size: clamp(2.1rem, 9.6vw, 2.8rem); margin-top: .45rem; }
   .hero__sub { font-size: 1.05rem; }
   .hero__unite { margin-top: .6rem; }
