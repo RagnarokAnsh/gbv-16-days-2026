@@ -82,6 +82,9 @@ svg.i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-
 .site-header { position: sticky; top: 0; z-index: 60; background: rgba(255, 248, 241, .86); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid transparent; transition: box-shadow .25s, border-color .25s; }
 .site-header.is-scrolled { border-color: var(--line); box-shadow: 0 6px 24px -18px rgba(120, 50, 10, .6); }
 .site-header__inner { display: flex; align-items: center; gap: 1.5rem; min-height: var(--header-h); }
+.gbvc-logo { display: inline-flex; flex: none; }
+.gbvc-logo img { display: block; height: 34px; width: auto; }
+.brand-sep { width: 1.5px; height: 30px; background: var(--line); flex: none; margin-inline: -.5rem; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; color: var(--ink); flex: none; }
 .brand__ribbon { width: 22px; height: 28px; color: var(--orange); }
 .brand__txt { display: grid; line-height: 1.05; }
@@ -557,6 +560,9 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
 @media (max-width: 760px) {
   body { font-size: 15.5px; }
   .brand__txt small { display: none; }
+  .gbvc-logo img { height: 26px; }
+  .brand-sep { height: 24px; margin-inline: -.35rem; }
+  .site-header__back { display: none; }
   .hero { padding-bottom: 26px; }
   .hero__meta { gap: .4rem .75rem; }
   .hero__marks { margin-top: .4rem; gap: .5rem; }
