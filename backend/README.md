@@ -35,6 +35,21 @@ Use an organisation Google account, not a personal one: the Sheet holds names an
 
 If you change the script later, use **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**, so the URL stays the same. A *New deployment* creates a new URL.
 
+`Frame` in **Registrations** shows where the person signed up: `generic` / `men` (a photo frame) or `quiz-awareness` / `quiz-subtle` (before a quiz).
+**QuizResults** has an extra **Email sent** column (`off`, `sent`, `failed`, `quota reached`). It's added to the existing tab automatically on the next quiz.
+
+## Emailing quiz takers their certificate (optional)
+
+Apps Script can't connect to an SMTP server. It sends through Google's own mail service instead, from the Google account that deployed the web app. No SMTP settings are needed.
+
+1. Paste the latest `google-apps-script.gs` into the editor (replace everything) and save.
+2. At the top, set `const SEND_RESULT_EMAILS = true;`. You can also set `REPLY_TO` to an address replies should go to.
+3. Choose **`testEmail`** in the function menu and press **Run**. Google asks for one more permission ("Send email as you"). Allow it, and a sample email with the PDF arrives in your inbox.
+4. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy** (same URL).
+5. In `js/data.js`, set `EMAIL_RESULTS: true` so the results screen tells people to check their inbox. Push the change.
+
+Limits: about **100 emails a day** from a free Gmail account, **1,500** from Google Workspace. When the limit is reached, the row still saves and *Email sent* says `quota reached`. If you need more, or want to send from your own domain through SMTP or a provider like SendGrid or Brevo, only the `sendResultEmail_` function needs to change.
+
 ## How it behaves
 
 - Until `DATA_ENDPOINT` is set, records are kept in the visitor's browser (`localStorage` key `gbv16_queue`, at most 50 records). They're sent automatically on that visitor's next visit once the URL is set. The same happens if a visitor is offline when they submit.

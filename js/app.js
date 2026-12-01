@@ -68,14 +68,19 @@
   window.addEventListener("load", () => setTimeout(flushQueue, 1500));
   window.addEventListener("online", flushQueue);
 
-  /* ---------------- toast ---------------- */
-  let toastTimer;
-  function toast(msg) {
-    const t = $("#toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  /* ---------------- inline messages (studio) ---------------- */
+  function studioMsg(html, kind = "") {
+    const m = $("#studio-msg");
+    m.className = "studio__msg" + (kind ? " studio__msg--" + kind : "");
+    m.innerHTML = html;
+  }
+  // brief "Copied!" feedback on the button itself
+  function flashLabel(btn, text) {
+    if (!btn) return;
+    if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+    btn.innerHTML = `${icon("i-check")}${esc(text)}`;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.innerHTML = btn.dataset.label; }, 1800);
   }
 
   /* ---------------- dialogs ---------------- */
@@ -396,8 +401,8 @@
     const u = e.target.closest("[data-use]");
     if (c) {
       const text = SLOGANS[group][+c.dataset.copy] + "\n" + TAGS[group];
-      try { await navigator.clipboard.writeText(text); toast("Slogan copied. Paste it into your post!"); }
-      catch { toast("Couldn't copy automatically. Select the text to copy it."); }
+      try { await navigator.clipboard.writeText(text); flashLabel(c, "Copied"); }
+      catch { flashLabel(c, "Copy failed"); }
     } else if (u) {
       requireUser(group, +u.dataset.use);
     }
@@ -440,17 +445,24 @@
      ====================================================================== */
   const regDialog = $("#reg-dialog");
   const regForm = $("#reg-form");
-  let pending = { type: "generic", slogan: 0 };
+  // What to open once the visitor has registered
+  let pending = { kind: "frame", type: "generic", slogan: 0 };
+  const proceed = () => pending.kind === "quiz" ? openQuiz(pending.quiz) : openStudio(pending.type, pending.slogan);
 
-  function requireUser(type, sloganIdx = 0) {
-    if (getUser()) return openStudio(type, sloganIdx);
-    pending = { type, slogan: sloganIdx };
+  function askDetails() {
+    if (getUser()) return proceed();
+    $("#reg-submit-txt").textContent = pending.kind === "quiz" ? "Start the quiz" : "Continue to the frame";
+    $("#reg-lead").textContent = pending.kind === "quiz"
+      ? "Tell us a little about you before you start. We'll put your name on your certificate of participation. You only need to do this once."
+      : "Tell us a little about you so we can count everyone standing with the campaign. You only need to do this once.";
     regForm.reset();
     $$(".is-invalid", regForm).forEach(el => el.classList.remove("is-invalid"));
     $$(".field__err.show", regForm).forEach(el => el.classList.remove("show"));
     openDialog(regDialog);
     setTimeout(() => regForm.name.focus(), 50);
   }
+  function requireUser(type, sloganIdx = 0) { pending = { kind: "frame", type, slogan: sloganIdx }; askDetails(); }
+  function requireUserForQuiz(key) { pending = { kind: "quiz", quiz: key }; askDetails(); }
 
   regForm.addEventListener("submit", e => {
     e.preventDefault();
@@ -475,9 +487,9 @@
     }
     const user = { name, email, gender };
     localStorage.setItem(USER_KEY, JSON.stringify(user));
-    send({ type: "registration", ...user, filter: pending.type, consent: true });
+    send({ type: "registration", ...user, filter: pending.kind === "quiz" ? "quiz-" + pending.quiz : pending.type, consent: true });
     closeDialog(regDialog);
-    openStudio(pending.type, pending.slogan);
+    proceed();
   });
 
   $$("[data-open-filter]").forEach(b => b.addEventListener("click", () => requireUser(b.dataset.openFilter)));
@@ -508,7 +520,7 @@
     $("#studio-h").textContent = type === "men" ? "Men Stand Up Frame" : "UNiTE Frame";
     $("#slogan-options").innerHTML = SLOGANS[type].map((s, i) =>
       `<label><input type="radio" name="slogan" value="${i}" ${i === sloganIdx ? "checked" : ""}><span>${esc(s)}</span></label>`).join("");
-    $("#studio-msg").textContent = "";
+    studioMsg("");
     GBVFrames.ready.then(render);
     openDialog(studio);
   }
@@ -536,24 +548,24 @@
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) return toast("Please choose an image file.");
+    if (!file.type.startsWith("image/")) return studioMsg("Please choose an image file.", "error");
     stopCamera();
     const img = new Image();
     img.onload = () => setImage(img);
-    img.onerror = () => toast("Sorry, that image couldn't be opened. Try a JPG or PNG.");
+    img.onerror = () => studioMsg("Sorry, that image couldn't be opened. Try a JPG or PNG.", "error");
     img.src = URL.createObjectURL(file);
   });
 
   async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast("Camera isn't available here. Please upload a photo instead.");
+      studioMsg("Camera isn't available here. Please upload a photo instead.", "error");
       return;
     }
     stopCamera();
     try {
       S.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 1440 }, height: { ideal: 1800 } }, audio: false });
     } catch (err) {
-      toast(err && err.name === "NotAllowedError" ? "Camera permission was denied. You can upload a photo instead." : "Couldn't start the camera. Please upload a photo instead.");
+      studioMsg(err && err.name === "NotAllowedError" ? "Camera permission was denied. You can upload a photo instead." : "Couldn't start the camera. Please upload a photo instead.", "error");
       return;
     }
     video.srcObject = S.stream;
@@ -611,6 +623,12 @@
   }, { passive: false });
 
   const exportBlob = () => new Promise(res => canvas.toBlob(res, "image/png"));
+  function thankFrame(lead) {
+    const u = getUser() || {};
+    const first = (u.name || "").split(" ")[0];
+    studioMsg(`<strong>Thank you${first ? ", " + esc(first) : ""}, for your participation!</strong>
+      ${esc(lead)} Post it with <b>#16Days #OrangeTheWorld #EndGBV</b> and invite a friend to join the 16 Days of Activism.`, "thanks");
+  }
   function logUse(action) {
     const u = getUser() || {};
     send({ type: "filter_" + action, email: u.email || "", name: u.name || "", gender: u.gender || "", filter: S.type, slogan: SLOGANS[S.type][S.sloganIdx] });
@@ -625,7 +643,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $("#studio-msg").textContent = "Saved! Share it with #16Days #OrangeTheWorld #EndGBV.";
+    thankFrame("Your photo is saved.");
     logUse("download");
   });
 
@@ -635,6 +653,7 @@
     try {
       await navigator.share({ files: [file], title: "16 Days of Activism", text: SLOGANS[S.type][S.sloganIdx] + " " + CFG.HASHTAGS });
       logUse("share");
+      thankFrame("Thanks for sharing your photo.");
     } catch { /* cancelled */ }
   });
 
@@ -694,8 +713,7 @@
     const a = act.dataset.act;
     if (a === "next") { Q.i++; Q.i < QUIZZES[Q.key].questions.length ? renderQuestion() : renderResult(); }
     if (a === "retake") openQuiz(Q.key);
-    if (a === "other") openQuiz(Q.key === "awareness" ? "subtle" : "awareness");
-    if (a === "filter") { closeDialog(quizDialog); requireUser("generic"); }
+    if (a === "pdf") downloadCertificate(act);
     if (a === "share") shareScore();
   });
 
@@ -726,6 +744,8 @@
     const s = score();
     const pct = Math.round(s / total * 100);
     $("#quiz-progress").style.width = "100%";
+    const u = getUser() || {};
+    const first = (u.name || "").split(" ")[0];
     const msg = pct === 100 ? "Outstanding! You're ready to help others spot and stop violence."
       : pct >= 70 ? "Great work! Share what you learned and keep the conversation going."
       : pct >= 40 ? "Good effort. Review the answers below. Every bit of awareness helps."
@@ -735,9 +755,12 @@
         <div class="score-ring" style="--p:${pct}"><div><strong>${s}/${total}</strong><span>${pct}%</span></div></div>
         <h3 tabindex="-1" id="result-h">You scored ${s} out of ${total}</h3>
         <p>${msg}</p>
+        <div class="thanks-card">
+          <strong>Thank you${first ? ", " + esc(first) : ""}, for your participation!</strong>
+          <span>Download your certificate of participation as a PDF. ${CFG.EMAIL_RESULTS ? `We've also emailed a copy to <b>${esc(u.email || "")}</b>.` : ""}</span>
+        </div>
         <div class="quiz__actions">
-          <button class="btn btn--primary" data-act="filter">${icon("i-camera")} Add the photo frame</button>
-          <button class="btn btn--ghost" data-act="other">Take the other quiz</button>
+          <button class="btn btn--primary" data-act="pdf">${icon("i-download")} Download PDF certificate</button>
           <button class="btn btn--ghost" data-act="retake">Retake</button>
           ${navigator.share || navigator.clipboard ? '<button class="btn btn--ghost" data-act="share">Share score</button>' : ""}
         </div>
@@ -758,8 +781,29 @@
       try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch {}
       renderBest();
     }
-    const u = getUser() || {};
     send({ type: "quiz", quiz: Q.key, score: s, total, answers: Q.answers.map(a => "ABCD"[a]).join(""), email: u.email || "", name: u.name || "", gender: u.gender || "" });
+  }
+
+  async function downloadCertificate(btn) {
+    const quiz = QUIZZES[Q.key];
+    const u = getUser() || {};
+    btn.disabled = true;
+    try {
+      const blob = await GBVPdf.certificate({
+        name: u.name || "Participant", email: u.email || "", gender: u.gender || "",
+        quizTitle: quiz.title, score: score(), total: quiz.questions.length,
+        date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `16days-certificate-${Q.key}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      flashLabel(btn, "Downloaded");
+    } catch (err) {
+      console.error(err);
+      flashLabel(btn, "Couldn't create the PDF");
+    } finally { btn.disabled = false; }
   }
 
   async function shareScore() {
@@ -768,18 +812,18 @@
     const url = location.href.split("#")[0];
     try {
       if (navigator.share) await navigator.share({ title: "16 Days of Activism quiz", text, url });
-      else { await navigator.clipboard.writeText(text + " " + url); toast("Copied to clipboard!"); }
+      else { await navigator.clipboard.writeText(text + " " + url); flashLabel($('[data-act="share"]'), "Copied"); }
     } catch {}
   }
 
-  $$("[data-open-quiz]").forEach(b => b.addEventListener("click", () => openQuiz(b.dataset.openQuiz)));
+  $$("[data-open-quiz]").forEach(b => b.addEventListener("click", () => requireUserForQuiz(b.dataset.openQuiz)));
 
   /* ======================================================================
      Deep links: #quiz-awareness, #quiz-subtle, #frame-generic, #frame-men
      ====================================================================== */
   function openFromHash(h) {
-    if (h === "#quiz-awareness") openQuiz("awareness");
-    else if (h === "#quiz-subtle") openQuiz("subtle");
+    if (h === "#quiz-awareness") requireUserForQuiz("awareness");
+    else if (h === "#quiz-subtle") requireUserForQuiz("subtle");
     else if (h === "#frame-generic") requireUser("generic");
     else if (h === "#frame-men") requireUser("men");
     else return false;

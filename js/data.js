@@ -17,6 +17,10 @@ window.GBV_CONFIG = {
     { title: "Men and Allies: Take Action", youtubeId: "", src: "", poster: "" }
   ],
 
+  /* Set to true once result emails are switched on in the Google Apps Script
+     (SEND_RESULT_EMAILS). The quiz results screen then mentions the email. */
+  EMAIL_RESULTS: false,
+
   HASHTAGS: "#16Days  #OrangeTheWorld  #EndGBV  #UNiTE"
 };
 
@@ -269,7 +273,7 @@ window.GBV_QUIZZES = {
 
   subtle: {
     title: "Subtle Forms of Violence Quiz",
-    short: "Forms of Violence Quiz",
+    short: "Subtle Forms of Violence Quiz",
     questions: [
       {
         q: "A team leader repeatedly interrupts a female colleague during project meetings, then praises the exact same idea two minutes later when a male coworker repeats it. When she points it out, the leader laughs and says, \"Don't be so sensitive, we're all on the same team.\" What dynamic is this scenario illustrating?",
