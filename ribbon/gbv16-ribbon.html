@@ -1,0 +1,75 @@
+<!--
+  16 Days of Activism - header ribbon for gbvconnect.org
+  ------------------------------------------------------
+  Paste this whole block right after the opening <body> tag (above the site header)
+  on every page where the ribbon should appear.
+  Change CAMPAIGN_URL below if the one-pager lives somewhere else.
+  Self-contained: all classes are prefixed "gbv16-" so nothing clashes with the existing site CSS.
+-->
+<style>
+  .gbv16-ribbon { --o:#F26A1B; --d:#C2410C; position:relative; z-index:9999; display:flex; align-items:center; gap:.75rem;
+    background:linear-gradient(90deg,var(--d),var(--o) 40%,#FF8A3D); color:#fff;
+    font:600 14px/1.3 "Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:0 .5rem 0 1rem; min-height:44px; }
+  .gbv16-ribbon a { color:inherit; text-decoration:none; }
+  .gbv16-ribbon .gbv16-badge { flex:none; display:inline-flex; align-items:center; gap:.4rem; background:#fff; color:var(--d); border-radius:999px; padding:.25rem .7rem; font-weight:800; font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+  .gbv16-badge svg { width:14px; height:14px; }
+  .gbv16-marquee { flex:1; overflow:hidden; white-space:nowrap; mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent); -webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent); }
+  .gbv16-track { display:inline-flex; gap:2.5rem; padding-block:.7rem; animation:gbv16-scroll 50s linear infinite; }
+  .gbv16-track span::before { content:"CF"; font-size:.6em; margin-right:2.5rem; opacity:.65; vertical-align:middle; }
+  .gbv16-ribbon:hover .gbv16-track, .gbv16-ribbon:focus-within .gbv16-track { animation-play-state:paused; }
+  .gbv16-ribbon .gbv16-cta { flex:none; background:#2B1A12; color:#fff !important; border-radius:999px; padding:.45rem 1rem; font-weight:700; white-space:nowrap; }
+  .gbv16-ribbon .gbv16-cta:hover { background:#000; }
+  .gbv16-x { flex:none; width:36px; height:36px; border:0; border-radius:50%; background:transparent; color:#fff; font-size:22px; line-height:1; cursor:pointer; }
+  .gbv16-x:hover { background:rgba(0,0,0,.15); }
+  .gbv16-ribbon :focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  @keyframes gbv16-scroll { to { transform:translateX(-50%); } }
+  @media (max-width:640px) {
+    .gbv16-ribbon { flex-wrap:wrap; gap:.4rem .6rem; padding:.4rem .4rem .4rem .75rem; font-size:13px; }
+    .gbv16-marquee { order:3; flex-basis:100%; }
+    .gbv16-track { padding-block:.25rem .35rem; animation-duration:40s; }
+    .gbv16-cta { margin-left:auto; padding:.4rem .85rem; font-size:13px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .gbv16-track { animation:none; }
+    .gbv16-track span[aria-hidden] { display:none; }
+  }
+</style>
+
+<div class="gbv16-ribbon" id="gbv16-ribbon" role="region" aria-label="16 Days of Activism campaign">
+  <a class="gbv16-badge" href="https://gbvconnect.org/16days/" data-gbv16-link>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 21c3-5 6-9 5-14-.4-2-3.6-2-4 0-1 5 2 9 5 14"/></svg>
+    16 Days
+  </a>
+  <a class="gbv16-marquee" href="https://gbvconnect.org/16days/" data-gbv16-link tabindex="-1" aria-hidden="true">
+    <span class="gbv16-track" id="gbv16-track"></span>
+  </a>
+  <a class="gbv16-cta" href="https://gbvconnect.org/16days/" data-gbv16-link>Take the quiz &amp; add the frame &rarr;</a>
+  <button class="gbv16-x" type="button" aria-label="Hide campaign banner">&times;</button>
+</div>
+
+<script>
+(function () {
+  var CAMPAIGN_URL = "https://gbvconnect.org/16days/";   // <- link to the one-pager
+  var END = new Date("2026-12-11T00:00:00");             // auto-hide after the campaign
+  var el = document.getElementById("gbv16-ribbon");
+  if (!el) return;
+  try { if (new Date() >= END || sessionStorage.getItem("gbv16-hide")) { el.remove(); return; } } catch (e) {}
+  var items = [
+    "16 Days of Activism against Gender-Based Violence \u00b7 25 Nov \u2013 10 Dec 2026",
+    "UNiTE to End Violence Against Women and Girls: Ensure justice, protect survivors, end impunity",
+    "Test your knowledge: take the 16 Days quizzes",
+    "Add the UNiTE photo frame and show your support",
+    "Men as allies: Real strength doesn\u2019t cause fear. It defends."
+  ];
+  var t = document.getElementById("gbv16-track");
+  var esc = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+  t.innerHTML = items.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") +
+                items.map(function (s) { return '<span aria-hidden="true">' + esc(s) + "</span>"; }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("[data-gbv16-link]"), function (a) { a.href = CAMPAIGN_URL; });
+  el.querySelector(".gbv16-x").addEventListener("click", function () {
+    try { sessionStorage.setItem("gbv16-hide", "1"); } catch (e) {}
+    el.remove();
+  });
+})();
+</script>
+<!-- /16 Days ribbon -->
