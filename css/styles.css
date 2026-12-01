@@ -408,6 +408,17 @@ body.modal-open { overflow: hidden; }
 .field input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 4px rgba(242, 106, 27, .18); }
 .radios { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .35rem; }
 .radios label { display: flex; align-items: center; gap: .5rem; min-height: 46px; padding: .5rem .8rem; border: 1.5px solid #E5C9B3; border-radius: 14px; cursor: pointer; font-size: .95rem; transition: border-color .2s, background .2s; }
+.radios label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.field--country > label { font-weight: 600; font-size: .9rem; }
+.combo { position: relative; }
+.field .combo input { padding-left: 2.6rem; }
+.combo__icon { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); width: 1.1rem; height: 1.1rem; color: var(--ink-2); pointer-events: none; }
+.combo__list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; max-height: 220px; overflow-y: auto; margin: 0; padding: .3rem; list-style: none; background: #fff; border: 1.5px solid #E5C9B3; border-radius: 14px; box-shadow: 0 14px 30px -12px rgba(60, 20, 0, .35); }
+.combo__list li { padding: .55rem .75rem; border-radius: 10px; cursor: pointer; font-size: .95rem; }
+.combo__list li[aria-selected="true"], .combo__list li:hover { background: var(--peach-2); }
+.combo__list li mark { background: none; color: var(--o4); font-weight: 700; }
+.combo__list .combo__none { color: var(--ink-2); cursor: default; background: none !important; }
+.field--country.is-invalid input { border-color: var(--bad); }
 .radios label:hover { border-color: var(--o2); }
 .radios label:has(input:checked) { border-color: var(--orange); background: var(--peach-2); font-weight: 600; }
 input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px; height: 18px; flex: none; }

@@ -19,16 +19,17 @@ const REPLY_TO = "";                          // optional, e.g. "info@gbvconnect
 
 
 const COLS = {
-  Registrations: ["Received", "Name", "Email", "Gender", "Frame", "Consent", "Page", "Language", "Client time"],
-  FrameUses:     ["Received", "Action", "Name", "Email", "Gender", "Frame", "Slogan", "Client time"],
-  QuizResults:   ["Received", "Quiz", "Score", "Total", "Answers", "Name", "Email", "Gender", "Client time", "Email sent"]
+  // Country is the last column so rows saved before it was added stay lined up
+  Registrations: ["Received", "Name", "Email", "Gender", "Frame", "Consent", "Page", "Language", "Client time", "Country"],
+  FrameUses:     ["Received", "Action", "Name", "Email", "Gender", "Frame", "Slogan", "Client time", "Country"],
+  QuizResults:   ["Received", "Quiz", "Score", "Total", "Answers", "Name", "Email", "Gender", "Client time", "Email sent", "Country"]
 };
 
 /* Which tab each record type goes to, and which payload fields fill each column */
 const ROUTES = {
-  registration:    { tab: "Registrations", fields: ["name", "email", "gender", "filter", "consent", "page", "lang", "ts"] },
-  filter_download: { tab: "FrameUses",     fields: ["action", "name", "email", "gender", "filter", "slogan", "ts"] },
-  filter_share:    { tab: "FrameUses",     fields: ["action", "name", "email", "gender", "filter", "slogan", "ts"] },
+  registration:    { tab: "Registrations", fields: ["name", "email", "gender", "filter", "consent", "page", "lang", "ts", "country"] },
+  filter_download: { tab: "FrameUses",     fields: ["action", "name", "email", "gender", "filter", "slogan", "ts", "country"] },
+  filter_share:    { tab: "FrameUses",     fields: ["action", "name", "email", "gender", "filter", "slogan", "ts", "country"] },
   quiz:            { tab: "QuizResults",   fields: ["quiz", "score", "total", "answers", "name", "email", "gender", "ts"] }
 };
 
@@ -48,7 +49,7 @@ function doPost(e) {
     data.action = data.type === "filter_share" ? "share" : "download";
 
     const row = [new Date()].concat(route.fields.map(f => clean(data[f])));
-    if (data.type === "quiz") row.push(SEND_RESULT_EMAILS ? sendResultEmail_(data) : "off");
+    if (data.type === "quiz") row.push(SEND_RESULT_EMAILS ? sendResultEmail_(data) : "off", clean(data.country));
 
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(15000)) return json({ ok: false, error: "busy" });
@@ -81,7 +82,7 @@ function setup() {
 function testInsert() {
   const now = new Date().toISOString();
   const send = body => doPost({ postData: { contents: JSON.stringify(Object.assign({ ts: now }, body)) } });
-  const who = { name: "TEST – delete me", email: "test@example.org", gender: "Prefer not to say" };
+  const who = { name: "TEST – delete me", email: "test@example.org", gender: "Prefer not to say", country: "Kenya" };
   [
     Object.assign({ type: "registration", filter: "generic", consent: true, page: "test", lang: "en" }, who),
     Object.assign({ type: "filter_download", filter: "generic", slogan: "test slogan" }, who),
@@ -124,6 +125,7 @@ function sendResultEmail_(d) {
       name: String(d.name || "there").slice(0, 80),
       email: email.slice(0, 120),
       gender: String(d.gender || "").slice(0, 40),
+      country: String(d.country || "").slice(0, 60),
       quiz: quiz.title,
       score: Number(d.score) || 0,
       total: Number(d.total) || quiz.questions.length,
@@ -174,6 +176,7 @@ function emailHtml_(v) {
       <table style="font-size:13px;border-collapse:collapse;margin:6px 0 18px;color:#5B463A">
         <tr><td style="padding:2px 14px 2px 0">Name</td><td style="color:#2B1A12">${esc_(v.name)}</td></tr>
         <tr><td style="padding:2px 14px 2px 0">Email</td><td style="color:#2B1A12">${esc_(v.email)}</td></tr>
+        <tr><td style="padding:2px 14px 2px 0">Country</td><td style="color:#2B1A12">${esc_(v.country || "-")}</td></tr>
         <tr><td style="padding:2px 14px 2px 0">Gender</td><td style="color:#2B1A12">${esc_(v.gender)}</td></tr>
         <tr><td style="padding:2px 14px 2px 0">Date</td><td style="color:#2B1A12">${esc_(v.date)}</td></tr>
       </table>

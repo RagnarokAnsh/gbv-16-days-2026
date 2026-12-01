@@ -102,10 +102,10 @@
     doc.y += 24;
 
     // ---- details + score
-    const boxH = 230, scoreW = 300;
+    const boxH = 278, scoreW = 300;
     ctx.fillStyle = "#fff"; roundRect(ctx, M, doc.y, W - 2 * M, boxH, 22); ctx.fill();
     ctx.strokeStyle = C.line; ctx.lineWidth = 2; roundRect(ctx, M, doc.y, W - 2 * M, boxH, 22); ctx.stroke();
-    [["Name", d.name], ["Email", d.email], ["Gender", d.gender], ["Date", d.date]].forEach(([k, v], i) => {
+    [["Name", d.name], ["Email", d.email], ["Country", d.country || "-"], ["Gender", d.gender], ["Date", d.date]].forEach(([k, v], i) => {
       const ry = doc.y + 58 + i * 48;
       ctx.fillStyle = C.ink2; ctx.font = `600 23px ${FONT}`; ctx.fillText(k, M + 34, ry);
       ctx.fillStyle = C.ink; ctx.font = `500 24px ${FONT}`;
@@ -115,9 +115,9 @@
     const sx = W - M - scoreW;
     ctx.fillStyle = C.ink; roundRect(ctx, sx, doc.y + 24, scoreW - 24, boxH - 48, 18); ctx.fill();
     ctx.textAlign = "center";
-    ctx.fillStyle = "#FFB27A"; ctx.font = `600 22px ${FONT}`; ctx.fillText("YOUR SCORE", sx + (scoreW - 24) / 2, doc.y + 76);
-    ctx.fillStyle = "#fff"; ctx.font = `800 58px ${FONT}`; ctx.fillText(`${d.score}/${d.total}`, sx + (scoreW - 24) / 2, doc.y + 146);
-    ctx.fillStyle = "#FFB27A"; ctx.font = `600 24px ${FONT}`; ctx.fillText(`${Math.round(d.score / d.total * 100)}%`, sx + (scoreW - 24) / 2, doc.y + 184);
+    ctx.fillStyle = "#FFB27A"; ctx.font = `600 22px ${FONT}`; ctx.fillText("YOUR SCORE", sx + (scoreW - 24) / 2, doc.y + 100);
+    ctx.fillStyle = "#fff"; ctx.font = `800 58px ${FONT}`; ctx.fillText(`${d.score}/${d.total}`, sx + (scoreW - 24) / 2, doc.y + 170);
+    ctx.fillStyle = "#FFB27A"; ctx.font = `600 24px ${FONT}`; ctx.fillText(`${Math.round(d.score / d.total * 100)}%`, sx + (scoreW - 24) / 2, doc.y + 208);
     ctx.textAlign = "left";
     doc.y += boxH + 70;
 

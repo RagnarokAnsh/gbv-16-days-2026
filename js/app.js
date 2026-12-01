@@ -449,17 +449,91 @@
   let pending = { kind: "frame", type: "generic", slogan: 0 };
   const proceed = () => pending.kind === "quiz" ? openQuiz(pending.quiz) : openStudio(pending.type, pending.slogan);
 
+  /* ---- searchable country field (combobox) ---- */
+  const COUNTRIES = window.GBV_COUNTRIES || [];
+  const fold = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const countryOf = v => COUNTRIES.find(c => fold(c) === fold(v)) || "";
+  const cInput = $("#reg-country"), cList = $("#country-list");
+  let cMatches = [], cActive = -1;
+  function comboOpen(open) {
+    cList.hidden = !open;
+    cInput.setAttribute("aria-expanded", String(open));
+    if (!open) { cActive = -1; cInput.removeAttribute("aria-activedescendant"); }
+  }
+  function comboRender() {
+    const q = fold(cInput.value);
+    cMatches = !q ? COUNTRIES.slice() : [
+      ...COUNTRIES.filter(c => fold(c).startsWith(q)),
+      ...COUNTRIES.filter(c => !fold(c).startsWith(q) && fold(c).includes(q))
+    ];
+    cActive = cMatches.length ? 0 : -1;
+    cList.innerHTML = cMatches.length ? cMatches.map((c, i) => {
+      const at = q ? fold(c).indexOf(q) : -1;
+      const label = at >= 0 ? esc(c.slice(0, at)) + "<mark>" + esc(c.slice(at, at + q.length)) + "</mark>" + esc(c.slice(at + q.length)) : esc(c);
+      return `<li role="option" id="co-${i}" data-i="${i}" aria-selected="${i === cActive}">${label}</li>`;
+    }).join("") : `<li class="combo__none" role="option" aria-disabled="true">No match. Try another spelling, or choose "Other / not listed".</li>`;
+    comboOpen(true);
+    comboMark();
+  }
+  function comboMark() {
+    $$("li[data-i]", cList).forEach(li => li.setAttribute("aria-selected", String(+li.dataset.i === cActive)));
+    const li = cActive >= 0 && $("#co-" + cActive);
+    if (li) { cInput.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+  }
+  function comboPick(i) {
+    if (i < 0 || !cMatches[i]) return;
+    cInput.value = cMatches[i];
+    cInput.closest(".field").classList.remove("is-invalid");
+    comboOpen(false);
+  }
+  cInput.addEventListener("input", comboRender);
+  cInput.addEventListener("focus", comboRender);
+  cInput.addEventListener("click", () => { if (cList.hidden) comboRender(); });
+  cInput.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (cList.hidden) return comboRender();
+      if (!cMatches.length) return;
+      cActive = (cActive + (e.key === "ArrowDown" ? 1 : -1) + cMatches.length) % cMatches.length;
+      comboMark();
+    } else if (e.key === "Enter" && !cList.hidden && cActive >= 0) {
+      e.preventDefault();
+      comboPick(cActive);
+    } else if (e.key === "Escape" && !cList.hidden) {
+      e.preventDefault(); e.stopPropagation();   // close the list, not the dialog
+      comboOpen(false);
+    } else if (e.key === "Tab" && !cList.hidden && cActive >= 0 && cInput.value.trim() && !countryOf(cInput.value)) {
+      comboPick(cActive);
+    }
+  });
+  cList.addEventListener("mousedown", e => e.preventDefault());   // keep focus in the input
+  cList.addEventListener("click", e => { const li = e.target.closest("li[data-i]"); if (li) comboPick(+li.dataset.i); });
+  cInput.addEventListener("blur", () => {
+    comboOpen(false);
+    const c = countryOf(cInput.value);
+    if (c) cInput.value = c;   // tidy capitalisation/accents
+  });
+
   function askDetails() {
-    if (getUser()) return proceed();
+    const known = getUser();
+    if (known && known.country) return proceed();
     $("#reg-submit-txt").textContent = pending.kind === "quiz" ? "Start the quiz" : "Continue to the frame";
     $("#reg-lead").textContent = pending.kind === "quiz"
       ? "Tell us a little about you before you start. Your answers help us measure what people know. You only need to do this once."
       : "Tell us a little about you so we can count everyone standing with the campaign. You only need to do this once.";
     regForm.reset();
+    comboOpen(false);
+    // people who signed up before the country field: keep what we have, ask for the rest
+    if (known) {
+      regForm.name.value = known.name || "";
+      regForm.email.value = known.email || "";
+      const g = $$("input[name=gender]", regForm).find(r => r.value === known.gender);
+      if (g) g.checked = true;
+    }
     $$(".is-invalid", regForm).forEach(el => el.classList.remove("is-invalid"));
     $$(".field__err.show", regForm).forEach(el => el.classList.remove("show"));
     openDialog(regDialog);
-    setTimeout(() => regForm.name.focus(), 50);
+    setTimeout(() => (known ? cInput : regForm.name).focus(), 50);
   }
   function requireUser(type, sloganIdx = 0) { pending = { kind: "frame", type, slogan: sloganIdx }; askDetails(); }
   function requireUserForQuiz(key) { pending = { kind: "quiz", quiz: key }; askDetails(); }
@@ -470,14 +544,17 @@
     const name = f.name.value.trim().replace(/\s+/g, " ");
     const email = f.email.value.trim();
     const gender = (f.querySelector("input[name=gender]:checked") || {}).value;
+    const country = countryOf(f.country.value);
     const errs = {
       name: name.length < 2,
       email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email),
+      country: !country,
       gender: !gender,
       consent: !f.consent.checked
     };
     f.name.closest(".field").classList.toggle("is-invalid", errs.name);
     f.email.closest(".field").classList.toggle("is-invalid", errs.email);
+    f.country.closest(".field").classList.toggle("is-invalid", errs.country);
     f.querySelector(".field--radios").classList.toggle("is-invalid", errs.gender);
     f.querySelector('[data-err="consent"]').classList.toggle("show", errs.consent);
     const firstBad = Object.keys(errs).find(k => errs[k]);
@@ -485,7 +562,7 @@
       (firstBad === "gender" ? f.querySelector("input[name=gender]") : f[firstBad]).focus();
       return;
     }
-    const user = { name, email, gender };
+    const user = { name, email, gender, country };
     localStorage.setItem(USER_KEY, JSON.stringify(user));
     send({ type: "registration", ...user, filter: pending.kind === "quiz" ? "quiz-" + pending.quiz : pending.type, consent: true });
     closeDialog(regDialog);
@@ -648,7 +725,7 @@
   }
   function logUse(action) {
     const u = getUser() || {};
-    send({ type: "filter_" + action, email: u.email || "", name: u.name || "", gender: u.gender || "", filter: S.type, slogan: SLOGANS[S.type][S.sloganIdx] });
+    send({ type: "filter_" + action, email: u.email || "", name: u.name || "", gender: u.gender || "", country: u.country || "", filter: S.type, slogan: SLOGANS[S.type][S.sloganIdx] });
   }
 
   $("#btn-download").addEventListener("click", async () => {
@@ -799,7 +876,7 @@
       try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch {}
       renderBest();
     }
-    send({ type: "quiz", quiz: Q.key, score: s, total, answers: Q.answers.map(a => "ABCD"[a]).join(""), email: u.email || "", name: u.name || "", gender: u.gender || "" });
+    send({ type: "quiz", quiz: Q.key, score: s, total, answers: Q.answers.map(a => "ABCD"[a]).join(""), email: u.email || "", name: u.name || "", gender: u.gender || "", country: u.country || "" });
   }
 
   async function downloadSummary(btn) {
@@ -808,7 +885,7 @@
     btn.disabled = true;
     try {
       const blob = await GBVPdf.quizSummary({
-        name: u.name || "Participant", email: u.email || "", gender: u.gender || "",
+        name: u.name || "Participant", email: u.email || "", gender: u.gender || "", country: u.country || "",
         quizTitle: quiz.title, score: score(), total: quiz.questions.length,
         date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
         items: quiz.questions.map((q, i) => ({

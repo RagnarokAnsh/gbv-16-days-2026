@@ -4,9 +4,9 @@ The page sends three kinds of records to a Google Sheet:
 
 | Sheet tab       | When                                   | Columns                                                              |
 |-----------------|----------------------------------------|----------------------------------------------------------------------|
-| `Registrations` | Someone fills the form before a frame  | Received, Name, Email, Gender, Frame, Consent, Page, Language, Client time |
-| `FrameUses`     | A framed photo is downloaded or shared | Received, Action, Name, Email, Gender, Frame, Slogan, Client time     |
-| `QuizResults`   | A quiz is finished                     | Received, Quiz, Score, Total, Answers, Name, Email, Gender, Client time |
+| `Registrations` | Someone fills the form before a frame  | Received, Name, Email, Gender, Frame, Consent, Page, Language, Client time, Country |
+| `FrameUses`     | A framed photo is downloaded or shared | Received, Action, Name, Email, Gender, Frame, Slogan, Client time, Country |
+| `QuizResults`   | A quiz is finished                     | Received, Quiz, Score, Total, Answers, Name, Email, Gender, Client time, Email sent, Country |
 
 `Frame` is `generic` (UNiTE frame) or `men` (Men as allies). `Quiz` is `awareness` or `subtle`.
 `Answers` lists each pick as the letter in the quiz **document** (e.g. `BCCBBBBBBB` is all correct for the awareness quiz), even though the page shows options in a random order.
@@ -37,6 +37,8 @@ If you change the script later, use **Deploy → Manage deployments → ✏️ E
 
 `Frame` in **Registrations** shows where the person signed up: `generic` / `men` (a photo frame) or `quiz-awareness` / `quiz-subtle` (before a quiz).
 **QuizResults** has an extra **Email sent** column (`off`, `sent`, `failed`, `quota reached`). It's added to the existing tab automatically on the next quiz.
+
+**Country** is always the last column on every tab (added after the other columns so older rows stay lined up). To see one country, select the header row and choose Data → Create a filter, then filter the Country column. Gender values are Female, Male or Prefer not to say.
 
 ## Emailing quiz takers their certificate (optional)
 
