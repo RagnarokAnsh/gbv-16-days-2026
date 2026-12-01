@@ -19,7 +19,7 @@ window.GBV_CONFIG = {
 
   /* Set to true once result emails are switched on in the Google Apps Script
      (SEND_RESULT_EMAILS). The quiz results screen then mentions the email. */
-  EMAIL_RESULTS: false,
+  EMAIL_RESULTS: true,
 
   HASHTAGS: "#16Days  #OrangeTheWorld  #EndGBV  #UNiTE"
 };

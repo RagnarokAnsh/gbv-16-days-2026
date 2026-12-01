@@ -128,7 +128,7 @@ svg.i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-
 .hero__date-brush .dry { fill: none; stroke: var(--o3); stroke-width: 3; stroke-linecap: round; opacity: .7; }
 .hero__date-txt { position: relative; display: flex; align-items: center; gap: .5rem; color: #fff; font-weight: 700; font-size: clamp(.72rem, .95vw, .98rem); line-height: 1.2; white-space: nowrap; }
 .hero__date-txt .i { width: 1.35em; height: 1.35em; stroke-width: 1.8; flex: none; }
-.hero__badge { position: absolute; top: 16%; right: 3.2%; width: 7.4%; aspect-ratio: 1; }
+.hero__badge { position: absolute; bottom: 15%; right: 1.6%; width: 8%; aspect-ratio: 1; }
 .hero__badge-ring { width: 100%; height: 100%; animation: spin 26s linear infinite; filter: drop-shadow(0 12px 20px rgba(60, 20, 0, .35)); }
 .hero__badge-bg { fill: var(--ink); }
 .hero__badge-in { fill: none; stroke: rgba(255, 178, 122, .35); stroke-width: 1.5; stroke-dasharray: 3 5; }
@@ -517,7 +517,7 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
   .hero__marks { position: relative; inset: auto; aspect-ratio: auto; display: flex; justify-content: flex-end; align-items: center; gap: .75rem; width: min(1180px, 100% - 2.5rem); margin: .6rem auto 0; }
   .hero__date { position: relative; inset: auto; width: 220px; }
   .hero__date-txt { font-size: .82rem; }
-  .hero__badge { position: relative; inset: auto; width: 72px; flex: none; }
+  .hero__badge { position: absolute; inset: auto; right: 0; bottom: calc(100% + .9rem); width: 72px; }
   .day__dot { width: 46px; height: 46px; font-size: 1.05rem; }
   .journey__track::before, .journey__track::after { top: calc(1.6rem + 20px); }
   .day.has-obs .day__dot::after { transform: translate(15px, -15px); }
@@ -650,4 +650,12 @@ input[type=radio], input[type=checkbox] { accent-color: var(--obtn); width: 18px
 .thanks-card strong { color: var(--o4); font-size: 1rem; }
 .studio__msg--thanks { display: block; padding: .85rem 1rem; border-radius: 14px; background: var(--peach-2); border: 1.5px solid var(--line); color: var(--ink-2); font-size: .9rem; line-height: 1.45; }
 .studio__msg--thanks strong { display: block; color: var(--o4); font-size: 1rem; margin-bottom: .2rem; }
+.modal--studio.is-done { width: min(520px, 100% - 2rem); }
+.studio__done { display: none; padding: 2.6rem 2rem 2rem; text-align: center; }
+.studio__done h2 { font-size: 1.5rem; font-weight: 800; color: var(--o4); margin-bottom: .6rem; }
+.studio__done p { color: var(--ink-2); line-height: 1.55; }
+.studio__done .btn { margin-top: 1.25rem; }
+.is-done .studio { display: block; }
+.is-done .studio__stage, .is-done .studio__panel { display: none; }
+.is-done .studio__done { display: block; }
 .studio__msg--error { color: var(--bad); font-weight: 600; }

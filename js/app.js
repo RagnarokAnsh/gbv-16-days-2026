@@ -520,7 +520,7 @@
     $("#studio-h").textContent = type === "men" ? "Men Stand Up Frame" : "UNiTE Frame";
     $("#slogan-options").innerHTML = SLOGANS[type].map((s, i) =>
       `<label><input type="radio" name="slogan" value="${i}" ${i === sloganIdx ? "checked" : ""}><span>${esc(s)}</span></label>`).join("");
-    studioMsg("");
+    resetStudio();
     GBVFrames.ready.then(render);
     openDialog(studio);
   }
@@ -528,6 +528,20 @@
   $("#slogan-options").addEventListener("change", e => { S.sloganIdx = +e.target.value; render(); });
   $("#show-name").addEventListener("change", e => { S.showName = e.target.checked; render(); });
   $("#zoom").addEventListener("input", e => { S.zoom = +e.target.value; render(); });
+
+  // every open starts clean: no photo from last time, editor visible again
+  function resetStudio() {
+    stopCamera();
+    S.image = null; S.zoom = 1; S.offX = 0; S.offY = 0; S.showName = false;
+    $("#zoom").value = 1;
+    $("#show-name").checked = false;
+    $("#adjust").hidden = true;
+    $("#btn-download").disabled = true;
+    $("#btn-share").hidden = true; $("#btn-share").disabled = true;
+    $("#studio-empty").hidden = false;
+    studio.classList.remove("is-done");
+    studioMsg("");
+  }
 
   function setImage(img) {
     S.image = img; S.zoom = 1; S.offX = 0; S.offY = 0;
@@ -626,8 +640,11 @@
   function thankFrame(lead) {
     const u = getUser() || {};
     const first = (u.name || "").split(" ")[0];
-    studioMsg(`<strong>Thank you${first ? ", " + esc(first) : ""}, for your participation!</strong>
-      ${esc(lead)} Post it with <b>#16Days #OrangeTheWorld #EndGBV</b> and invite a friend to join the 16 Days of Activism.`, "thanks");
+    $("#studio-done-h").textContent = `Thank you${first ? ", " + first : ""}, for your participation!`;
+    $("#studio-done-txt").innerHTML = `${esc(lead)} Post it with <b>#16Days #OrangeTheWorld #EndGBV</b> and invite a friend to join the 16 Days of Activism.`;
+    stopCamera();
+    studio.classList.add("is-done");
+    studio.scrollTop = 0;
   }
   function logUse(action) {
     const u = getUser() || {};
