@@ -327,23 +327,6 @@
   });
 
   /* ======================================================================
-     Frame card previews (real illustrated portraits)
-     ====================================================================== */
-  const PREVIEW_IMG = { generic: "assets/preview-woman.webp", men: "assets/preview-man.webp" };
-  GBVFrames.ready.then(() => {
-    $$("[data-preview]").forEach(c => {
-      const type = c.dataset.preview;
-      const ctx = c.getContext("2d");
-      ctx.setTransform(c.width / GBVFrames.W, 0, 0, c.height / GBVFrames.H, 0, 0);
-      const drawWith = img => GBVFrames.draw(ctx, { type, image: img, slogan: SLOGANS[type][0] });
-      drawWith(null);
-      const img = new Image();
-      img.onload = () => drawWith(img);
-      img.src = PREVIEW_IMG[type];
-    });
-  });
-
-  /* ======================================================================
      Online & offline continuum
      ====================================================================== */
   const SPACE_ICON = { home: "i-home", work: "i-work", public: "i-public", online: "i-online" };
@@ -370,44 +353,76 @@
   }
 
   /* ======================================================================
-     Slogan placards
+     Frame + slogan maker: pick a frame, pick a slogan (live preview),
+     then add a photo, or just copy the slogan
      ====================================================================== */
-  let group = "generic";
+  const PREVIEW_IMG = { generic: "assets/preview-woman.webp", men: "assets/preview-man.webp" };
   const TAGS = { generic: "#16Days #OrangeTheWorld #EndGBV #UNiTE", men: "#16Days #MenAsAllies #EndGBV #UNiTE" };
-  const placards = $("#placards");
-  function renderPlacards() {
-    placards.innerHTML = SLOGANS[group].map((s, i) => `
-      <article class="placard" style="--i:${i}">
-        <svg class="placard__quote" aria-hidden="true"><use href="#i-quote"/></svg>
-        <p class="placard__txt">${esc(s)}</p>
-        <div class="placard__actions">
-          <button type="button" data-copy="${i}">${icon("i-copy")}Copy</button>
-          <button type="button" data-use="${i}">${icon("i-image")}Put on my photo</button>
-        </div>
-      </article>`).join("");
+  const MAKER_TAG = { generic: "For everyone", men: "Men as allies" };
+  const M = { type: "generic", idx: 0, imgs: {} };
+  const mCanvas = $("#maker-canvas");
+  const mList = $("#slogan-list");
+  const mCtx = mCanvas.getContext("2d");
+
+  function drawMaker() {
+    if (!GBVFrames.W) return;
+    mCtx.setTransform(mCanvas.width / GBVFrames.W, 0, 0, mCanvas.height / GBVFrames.H, 0, 0);
+    GBVFrames.draw(mCtx, { type: M.type, image: M.imgs[M.type] || null, slogan: SLOGANS[M.type][M.idx] });
+  }
+  function loadPreviewImg(type) {
+    if (M.imgs[type] !== undefined) return;
+    M.imgs[type] = null;
+    const img = new Image();
+    img.onload = () => { M.imgs[type] = img; if (M.type === type) drawMaker(); };
+    img.src = PREVIEW_IMG[type];
+  }
+  function renderSlogans() {
+    mList.setAttribute("aria-label", "Slogans");
+    mList.innerHTML = SLOGANS[M.type].map((s, i) => `
+      <li class="slogan${i === M.idx ? " is-on" : ""}">
+        <button type="button" class="slogan__pick" data-pick="${i}" aria-pressed="${i === M.idx}">
+          <span class="slogan__dot" aria-hidden="true"></span><span class="slogan__txt">${esc(s)}</span>
+        </button>
+        <button type="button" class="slogan__copy" data-copy="${i}" aria-label="Copy slogan ${i + 1}">${icon("i-copy")}<span>Copy</span></button>
+      </li>`).join("");
+  }
+  function pickSlogan(i) {
+    M.idx = i;
+    $$(".slogan", mList).forEach((li, k) => {
+      li.classList.toggle("is-on", k === i);
+      $(".slogan__pick", li).setAttribute("aria-pressed", String(k === i));
+    });
+    drawMaker();
   }
   function selectGroup(i, focus) {
     const tabs = $$('.seg [role="tab"]');
     tabs.forEach((t, k) => { t.setAttribute("aria-selected", k === i ? "true" : "false"); t.tabIndex = k === i ? 0 : -1; });
-    group = tabs[i].dataset.group;
-    placards.setAttribute("aria-labelledby", tabs[i].id);
-    renderPlacards();
+    M.type = tabs[i].dataset.group;
+    M.idx = 0;
+    $("#maker").setAttribute("aria-labelledby", tabs[i].id);
+    $("#maker").classList.toggle("maker--men", M.type === "men");
+    $("#maker-tag").textContent = MAKER_TAG[M.type];
+    renderSlogans();
+    loadPreviewImg(M.type);
+    drawMaker();
     if (focus) tabs[i].focus();
   }
   $(".seg").addEventListener("click", e => { const t = e.target.closest('[role="tab"]'); if (t) selectGroup($$('.seg [role="tab"]').indexOf(t)); });
   tabKeys($(".seg"), selectGroup);
-  placards.addEventListener("click", async e => {
+  mList.addEventListener("click", async e => {
+    const p = e.target.closest("[data-pick]");
     const c = e.target.closest("[data-copy]");
-    const u = e.target.closest("[data-use]");
-    if (c) {
-      const text = SLOGANS[group][+c.dataset.copy] + "\n" + TAGS[group];
+    if (p) pickSlogan(+p.dataset.pick);
+    else if (c) {
+      const text = SLOGANS[M.type][+c.dataset.copy] + "\n" + TAGS[M.type];
       try { await navigator.clipboard.writeText(text); flashLabel(c, "Copied"); }
       catch { flashLabel(c, "Copy failed"); }
-    } else if (u) {
-      requireUser(group, +u.dataset.use);
     }
   });
-  renderPlacards();
+  $("#maker-go").addEventListener("click", () => requireUser(M.type, M.idx));
+  renderSlogans();
+  loadPreviewImg("generic");
+  GBVFrames.ready.then(drawMaker);
 
   /* ======================================================================
      Reveal on scroll + count-up
